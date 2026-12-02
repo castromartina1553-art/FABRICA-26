@@ -15,9 +15,13 @@ export default function Login(){
 
     async function submitHandler(e){ // e es un objeto que se pasa a la funcion con la informacion del evento
         e.preventDefault();
+        try {
         const res = await login(data);
         console.log(res);
-
+        alert('Login exitoso');
+        } catch (error) {
+            alert('Error en el login.');
+        }
     }
 
     function cancelHandler(){
