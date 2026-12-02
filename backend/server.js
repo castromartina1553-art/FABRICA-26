@@ -1,5 +1,6 @@
 import express from 'express';
 import mongoose from 'mongoose';//luego de descargar el mongoose, se importa con import
+import cors from 'cors'; //luego de descargar el cors, se importa con import
 import config from './config.js';
 import { configureRouter } from './api/router.js'; // server donde arranca el servidor
 import { configureProduRouter } from './api/produ_router.js'; // server donde arranca el servidor
@@ -14,6 +15,7 @@ import logMiddleware from './middlewares/log_middleware.js';
 const app = express();
 
 app.use(express.json()); //decodificame los json
+app.use(cors()); //habilita el cors para que se pueda acceder desde cualquier origen
 app.use(logMiddleware); //usa el middleware de log
 app.use(checkAuthorizationTokenMiddleware); //usa el middleware de check authorization token
 
