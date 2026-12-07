@@ -44,10 +44,11 @@ export class UserService {
         if (!existentUser){
             throw new Error('El usuario no existe');
         }
-        if (user.password == '1234'){
-            throw new Error('La contraseña no puede ser 1234');
+        if (userData.password){
+            if (user.password == '1234')
+                throw new Error('La contraseña no puede ser 1234');
+            userData.password = await bcrypt.hash(user.password, 10);
         }
-    
-        return this.userRepo.updateOne({username: name}, user);
+        return this.userRepo.updateOne( {username: name}, userData);
     }   
 }

@@ -17,18 +17,13 @@ export function configureUserRouter(router) {
     });
 
     router.get('/users/:username', async (req, res) => {
-        const name = req.params.username;
-        const user = await UserService.getByName(name);
-        if (user) {
-            res.json({ 
-                username: user.username,
-                displayName: user.displayName,
-                email: user.email,
-                role: user.role
-            });
-        } else {
-            res.status(404).json({ message: 'Usuario no encontrado' });
-        }
+        const user = await UserService.getByUsername(req.params.username);
+        res.json({ 
+            username: user.username,
+            displayName: user.displayName,
+            email: user.email,
+            role: user.role            
+        });
     });
 
     router.post('/users', checkRoleMiddleware(['admin']), async (req, res) => { //agregar middlware check
@@ -47,6 +42,7 @@ export function configureUserRouter(router) {
         const name = req.params.username;
         const updates = req.body;
         const updatedUser = await UserService.updateByName(name, updates);
+        res.json({ updatedUser });
     });
 }
 //funciones asincronicas
