@@ -1,9 +1,32 @@
-export default function Header() {
-  return <header
-    style={{
-      backgroundColor: 'pink',
-    }}
+export default function Form({
+  title,
+  children,
+  onSubmit,
+  submitLabel = "Enviar",
+  onCancel,
+  cancelLabel = "Cancelar",
+  disabled = false
+}) {
+  return <form
+    onSubmit={onSubmit}
   >
-    Header
-  </header>;
+    {title && <h3>{title}</h3>}
+    {children}
+
+    <div
+      className="form-buttons"
+    >
+      {onCancel && <input
+        type="button"
+        value={cancelLabel}
+        onClick={onCancel}
+        disabled={disabled}
+      />}
+      <input
+        type="submit"
+        value={submitLabel}
+        disabled={disabled}
+      />
+    </div>
+  </form>;
 }

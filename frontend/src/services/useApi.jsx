@@ -1,55 +1,104 @@
-import { useState } from "react";
+import { useState, createContext, useContext } from 'react';
 
-export default function useApi(){
-    
-    const [urlBase, /*useState*/] = useState("http://localhost:3000/api");    
+// oxlint-disable-next-line react/only-export-components
+export const ApiContext = createContext();
 
-    async function request (url, options){
-        options = {...options};
+export function ApiProvider({ children }) {
+  const [urlBase, setUrlBase] = useState('http://localhost:3000/api');
+  const [authorization, setAuthorization] = useState('');
 
-        if(options.body){
-            if(typeof options.body !== 'string'){
-                options.body = JSON.stringify(options.body);
+  async function request(url, options) {
+    options = { ...options };
 
-                options.headers ??= {}; //si header no existe, lo creo como un objeto vacio
-                options.headers['Content-Type'] = 'application/json';
-            }
-        }
+    if (options.body) {
+      if (typeof options.body !== 'string') {
+        options.body = JSON.stringify(options.body);
 
-        if(options.json){
-            options.headers ??= {};
-            options.headers['Accept'] = 'application/json'; 
-        }
-
-        const res = await fetch(urlBase + url, {
-            ...options,
-        });
-
-        if (!res.ok)
-            throw new Error('Error en la peticion: ${res.status} ${res.statusText}');  
-        if (options.json)
-            return await res.json();
-
-        return await res.text();
+        options.headers ??= {};
+        options.headers['Content-Type'] = 'application/json';
+      }
     }
 
-    async function post(body, url){
-        return await request(url, {
-            method: "POST",
-            body,
-        });
+    if (options.json) {
+      options.headers ??= {};
+      options.headers['Accept'] = 'application/json';
     }
 
-    async function postJson(url, body){
-        return await request(url, {
-            method: "POST",
-            body,
-            json: true,
-        });
+    if (authorization) {
+      options.headers ??= {};
+      options.headers['Authorization'] = authorization;
     }
 
-    return { 
-        post,
-        postJson,
-    };
+    const res = await fetch(urlBase + url, {
+      ...options,
+    });
+
+    if (!res.ok)
+      throw new Error(`Error en la petición: ${res.status} ${res.statusText}`);
+
+    if (options.json)
+      return await res.json();
+
+    return await res.text();
+  }
+
+  async function post(url, body) {
+    return await request(url, {
+      method: 'POST',
+      body,
+    });
+  }
+
+  async function postJson(url, body) {
+    return await request(url, {
+      method: 'POST',
+      body,
+      json: true,
+    });
+  }
+
+  async function getJson(url, options = {}) {
+    return await request(url, {
+      method: 'GET',
+      json: true,
+      ...options,
+    });
+  }
+
+  async function deleteJson(url, options = {}) {
+    return await request(url, {
+      method: 'DELETE',
+      json: true,
+      ...options,
+    });
+  }
+
+  async function patchJson(url, body, options = {}) {
+    return await request(url, {
+      method: 'PATCH',
+      body,
+      json: true,
+      ...options,
+    });
+  }
+
+  return <ApiContext.Provider
+    value={{
+      urlBase,
+      setUrlBase,
+      authorization,
+      setAuthorization,
+      post,
+      postJson,
+      getJson,
+      deleteJson,
+      patchJson,
+    }}
+  >
+    {children}
+  </ApiContext.Provider>;
+}
+
+export default function useApi() {
+  return useContext(ApiContext);
 }

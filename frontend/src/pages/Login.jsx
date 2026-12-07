@@ -1,53 +1,68 @@
 import { useState } from 'react';
-import { useNavigate } from "react-router-dom";  
-import Form from "../components/Form";
-import TextField from "../components/TextField";
-import SecretField from "../components/SecretField";
-import useLogin from "../services/useLogin";
+import { useNavigate } from 'react-router-dom';
+import Form from '../components/Form';
+import TextField from '../components/TextField';
+import SecretField from '../components/SecretField';
+import useLogin from '../services/useLogin';
+import useApi from '../services/useApi';
+import useGlobal from '../services/useGlobal';
+import { toast } from 'react-toastify';
 
-export default function Login(){
-    const navigate = useNavigate();
-    const { login } = useLogin();
-    const [data, setData] = useState({
-        username: "",
-        password: "",  
-    });
+export default function Login() {
+  const navigate = useNavigate();
+  const { login } = useLogin();
+  const { setAuthorization } = useApi();
+  const { setUsername, setRole } = useGlobal();
+  const [disabled, setDisabled] = useState(false);
+  const [data, setData] = useState({
+    username: '',
+    password: '',
+  });
 
-    async function submitHandler(e){ // e es un objeto que se pasa a la funcion con la informacion del evento
-        e.preventDefault();
-        try {
-        const res = await login(data);
-        console.log(res);
-        alert('Login exitoso');
-        } catch (error) {
-            alert('Error en el login.');
-        }
+  async function submitHandler(e) {
+    e.preventDefault();
+    setDisabled(true);
+
+    try {
+      const res = await login(data);
+      localStorage.setItem('session', JSON.stringify(res));
+      setAuthorization('Bearer ' + res.authorizationToken);
+      setUsername(res.username);
+      setRole(res.role);
+      toast.success('Sesión iniciada correctamente.');
+      navigate('/');
+    } catch (error) {
+      console.error(error);
+      toast.error('Error en el login.');
     }
 
-    function cancelHandler(){
-        navigate('/');
-    }
+    setDisabled(false);
+  }
 
-    return <h6>
-        Login
-        <Form
-            title="Login"
-            onSubmit={submitHandler}
-            submitLabel="Iniciar sesión"
-            onCancel={cancelHandler}
-        >
-            <TextField 
-            label= "Nombre de usuario:"
-            value={data.username}
-            onChange={newValue => setData(data => ({ ...data, username: newValue}))}
-            required
-            />
-            <SecretField
-            label= "Contraseña:"
-            value={data.password}
-            onChange={newValue => setData(data => ({ ...data, password: newValue}))}
-            required
-            />
-        </Form>
-    </h6>
+  function cancelHandler() {
+    navigate('/');
+  }
+
+  return <Form
+    title="Login"
+    onSubmit={submitHandler}
+    submitLabel="Iniciar sesión"
+    onCancel={cancelHandler}
+    disabled={disabled}
+  >
+    <TextField
+      label="Nombre de usuario:"
+      value={data.username}
+      onChange={newValue => setData(data => ({ ...data, username: newValue }))}
+      required
+      disabled={disabled}
+    />
+    <SecretField
+      label="Contraseña:"
+      value={data.password}
+      onChange={newValue => setData(data => ({ ...data, password: newValue }))}
+      required
+      disabled={disabled}
+    />
+  </Form>;
 }

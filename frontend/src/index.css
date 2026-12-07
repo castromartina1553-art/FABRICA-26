@@ -3,12 +3,17 @@ body {
   padding: 0;
 }
 
-nav a{
+nav a {
   display: block;
   text-decoration: none;
   padding: .2em 1em;
+  color: #000;
 }
 
-nav a:hover{
+nav a:hover {
   background-color: aqua;
+}
+
+nav a.selected {
+  background-color: aliceblue;
 }

@@ -1,12 +1,13 @@
-import useApi from "./useApi";
+import useApi from './useApi';
 
-export default function useLogin(){
-    const api = useApi();
+export default function useLogin() {
+  const api = useApi();
 
-    async function login(data){
-        return await api.postJson("/login", data);
-    }
-    return { 
-        login
-    };
+  async function login(data) {
+    return await api.postJson('/login', data);
+  }
+
+  return {
+    login,
+  }
 }
