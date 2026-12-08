@@ -7,6 +7,7 @@ import sessionMongo from './mongo-db/session_mongo.js'; //importamos el modelo d
 import ProductMongo from './mongo-db/produ_mongo.js'; //importamos el modelo de producto de mongo
 import { ProductService } from './services/produ_service.js'; //importamos el servicio de producto
 import OrderMongo from './mongo-db/order_mongo.js'; //importamos el modelo de pedido de mongo
+import { OrderService } from './services/order_service.js'; //importamos el servicio de pedido
 
 addDependency('userRepo', UserMongo);
 addDependency('sessionRepo', sessionMongo);

@@ -33,7 +33,7 @@ export function configureProduRouter(router) {
         });
     });
 
-    router.post('/products', checkRoleMiddleware(['operador']), async (req, res) => {
+    router.post('/products', checkRoleMiddleware(['operador', 'admin']), async (req, res) => {
         try{
             const product = req.body; 
             const newProduct = await ProductService.add(product);
@@ -43,7 +43,7 @@ export function configureProduRouter(router) {
         }
     });
 
-    router.delete('/products/:produname',checkRoleMiddleware(['operador']), async (req, res) => {
+    router.delete('/products/:produname',checkRoleMiddleware(['operador', 'admin']), async (req, res) => {
         try{
             await ProductService.deleteByName(req.params.produname);
              res.json({ message: "Producto eliminado" });
@@ -52,7 +52,7 @@ export function configureProduRouter(router) {
         }
     });
 
-    router.patch('/products/:produname',checkRoleMiddleware(['operador']), async (req, res) => {
+    router.patch('/products/:produname',checkRoleMiddleware(['operador', 'admin']), async (req, res) => {
         try {
         const produname = req.params.produname;
         const updates = req.body;  
