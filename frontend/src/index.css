@@ -1,19 +1,269 @@
+:root {
+  --cb-black: #111827;
+  --cb-accent: #0284c7;
+  --cb-accent-hover: #0369a1;
+  --cb-bg: #f8fafc;
+  --cb-surface: #ffffff;
+  --cb-border: #e2e8f0;
+  --cb-text: #0f172a;
+  --cb-muted: #64748b;
+  --cb-success: #16a34a;
+  --cb-warning: #d97706;
+  --cb-danger: #dc2626;
+}
+
+* {
+  box-sizing: border-box;
+}
+
 body {
+  background-color: var(--cb-bg);
+  color: var(--cb-text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   margin: 0;
-  padding: 0;
 }
 
-nav a {
-  display: block;
+/* --- NAVBAR CASTRO BARRO --- */
+.cb-navbar {
+  background-color: var(--cb-surface);
+  border-bottom: 2px solid var(--cb-black);
+  padding: 0.75rem 2rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+.cb-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   text-decoration: none;
-  padding: .2em 1em;
-  color: #000;
 }
 
-nav a:hover {
-  background-color: aqua;
+.cb-brand img {
+  height: 48px;
+  width: auto;
+  mix-blend-mode: multiply;
 }
 
-nav a.selected {
-  background-color: aliceblue;
+.cb-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
 }
+
+.cb-brand-text strong {
+  font-size: 1.05rem;
+  letter-spacing: 0.5px;
+  color: var(--cb-black);
+}
+
+.cb-brand-text span {
+  font-size: 0.75rem;
+  color: var(--cb-muted);
+}
+
+.cb-menu-links,
+.cb-menu-user {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.cb-navbar a,
+.cb-navbar button {
+  text-decoration: none;
+  color: var(--cb-text);
+  font-weight: 500;
+  padding: 0.45rem 0.9rem;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+
+.cb-navbar a:hover,
+.cb-navbar a.active {
+  background-color: var(--cb-black);
+  color: #ffffff;
+}
+
+.cb-user-badge {
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: #f1f5f9;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  color: var(--cb-black);
+}
+
+/* --- CONTENEDORES Y TARJETAS --- */
+.cb-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem;
+}
+
+.cb-card {
+  background: var(--cb-surface);
+  border: 1px solid var(--cb-border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+/* --- BOTONES --- */
+.cb-btn {
+  padding: 0.6rem 1.1rem;
+  border-radius: 8px;
+  border: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  transition: background 0.2s;
+}
+
+.cb-btn-primary {
+  background-color: var(--cb-black);
+  color: #ffffff;
+}
+
+.cb-btn-primary:hover {
+  background-color: #1f2937;
+}
+
+.cb-btn-accent {
+  background-color: var(--cb-accent);
+  color: #ffffff;
+}
+
+.cb-btn-accent:hover {
+  background-color: var(--cb-accent-hover);
+}
+
+.cb-btn-danger {
+  background-color: #fee2e2;
+  color: var(--cb-danger);
+}
+
+.cb-btn-danger:hover {
+  background-color: #fecaca;
+}
+
+/* --- FORMULARIOS (Form.jsx + Field.jsx) --- */
+form {
+  background: var(--cb-surface);
+  border: 1px solid var(--cb-border);
+  border-radius: 12px;
+  padding: 1.75rem;
+  max-width: 480px;
+  margin: 2rem auto;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+
+form h3 {
+  margin-top: 0;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--cb-border);
+  color: var(--cb-black);
+  font-size: 1.25rem;
+}
+
+form input[type="text"],
+form input[type="password"],
+form input[type="number"],
+form input[type="email"],
+form select {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  margin-top: 0.3rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--cb-border);
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+
+form input:focus,
+form select:focus {
+  outline: none;
+  border-color: var(--cb-accent);
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+}
+
+.form-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.form-buttons input[type="submit"] {
+  background-color: var(--cb-black);
+  color: #ffffff;
+  border: none;
+  padding: 0.65rem 1.35rem;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.form-buttons input[type="submit"]:hover {
+  background-color: var(--cb-accent);
+}
+
+.form-buttons input[type="button"] {
+  background-color: #f1f5f9;
+  color: var(--cb-text);
+  border: 1px solid var(--cb-border);
+  padding: 0.65rem 1.2rem;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* --- TABLAS Y BADGES --- */
+.cb-table-wrapper {
+  overflow-x: auto;
+  margin-top: 1rem;
+}
+
+.cb-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.cb-table th,
+.cb-table td {
+  text-align: left;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--cb-border);
+}
+
+.cb-table th {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  color: var(--cb-muted);
+  background-color: #f8fafc;
+}
+
+.cb-badge {
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.cb-badge-ok { background: #dcfce7; color: var(--cb-success); }
+.cb-badge-low { background: #fef3c7; color: var(--cb-warning); }
+.cb-badge-out { background: #fee2e2; color: var(--cb-danger); }

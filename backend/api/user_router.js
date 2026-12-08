@@ -16,7 +16,7 @@ export function configureUserRouter(router) {
         })));
     });
 
-    router.get('/users/:username', async (req, res) => {
+    router.get('/users/:name', checkRoleMiddleware(['admin']), async (req, res) => {
         const user = await UserService.getByUsername(req.params.username);
         res.json({ 
             username: user.username,

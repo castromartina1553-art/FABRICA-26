@@ -1,18 +1,17 @@
-import { useParams } from 'react-router-dom';
-import { useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 import Form from '../components/Form';
 import TextField from '../components/TextField';
 import SecretField from '../components/SecretField';
 import SelectField from '../components/SelectField';
 import { toast } from 'react-toastify';
-import { useEffect } from 'react';
 import useUser from '../services/useUser';
-import { useNavigate } from 'react-router-dom';
 
 export default function User() {
   const { username } = useParams();
   const { getUser, updateUser, addUser } = useUser();
   const navigate = useNavigate();
+  const [disabled, setDisabled] = useState(false);
 
   const [data, setData] = useState({
     username: '',
@@ -23,8 +22,10 @@ export default function User() {
   });
 
   useEffect(() => {
+    if (!username) return;
+
     getUser(username)
-      .then(userData => setData(userData))
+      .then(userData => setData({ ...userData, password: '' }))
       .catch(err => toast.error(err?.message || 'Error al cargar los datos del usuario'));
   // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [username]);
@@ -33,58 +34,82 @@ export default function User() {
     e.preventDefault();
 
     if (!data.email.includes('@')) {
-      alert('El correo electrónico no es válido');
+      toast.error('El correo electrónico no es válido');
       return;
     }
 
-    if (username)
-      await updateUser(username, data);
-    else
-      await addUser(data);
+    setDisabled(true);
+    try {
+      const payload = { ...data };
+      if (username && !payload.password) {
+        delete payload.password;
+      }
 
-    toast.success(`Usuario ${username ? 'modificado' : 'agregado'} correctamente`);
-    navigate('/users');
+      if (username) {
+        await updateUser(username, payload);
+      } else {
+        await addUser(payload);
+      }
+
+      toast.success(`Usuario ${username ? 'modificado' : 'agregado'} correctamente`);
+      navigate('/users');
+    } catch (err) {
+      toast.error(err?.message || 'Error al guardar el usuario');
+    } finally {
+      setDisabled(false);
+    }
   }
 
-  return <Form
-    title={username ? `Modificando usuario: ${username}` : "Agregar usuario"}
-    onSubmit={submitHandler}
-    submitLabel={username ? "Modificar" : "Agregar"}
-    onCancel={() => navigate('/users')}
-  >
-    <TextField
-      label="Nombre de usuario:"
-      value={data.username}
-      onChange={newValue => setData(data => ({ ...data, username: newValue }))}
-      required
-    />
-    <TextField
-      label="Nombre completo:"
-      value={data.displayName}
-      onChange={newValue => setData(data => ({ ...data, displayName: newValue }))}
-      required
-    />
-    <TextField
-      label="Correo electrónico:"
-      value={data.email}
-      onChange={newValue => setData(data => ({ ...data, email: newValue }))}
-      required
-    />
-    <SecretField
-      label="Contraseña:"
-      value={data.password}
-      onChange={newValue => setData(data => ({ ...data, password: newValue }))}
-      required={!username}
-    />
-    <SelectField
-      label="Rol:"
-      value={data.role}
-      onChange={newValue => setData(data => ({ ...data, role: newValue }))}
-      options={[
-        { value: 'user', label: 'Usuario' },
-        { value: 'admin', label: 'Administrador' },
-      ]}
-      required
-    />
-  </Form>;
+  return (
+    <div className="cb-container">
+      <Form
+        title={username ? `Modificando usuario: ${username}` : 'Agregar usuario'}
+        onSubmit={submitHandler}
+        submitLabel={username ? 'Modificar' : 'Agregar'}
+        onCancel={() => navigate('/users')}
+        disabled={disabled}
+      >
+        <TextField
+          label="Nombre de usuario:"
+          value={data.username}
+          onChange={newValue => setData(d => ({ ...d, username: newValue }))}
+          required
+          disabled={disabled || Boolean(username)}
+        />
+        <TextField
+          label="Nombre completo:"
+          value={data.displayName}
+          onChange={newValue => setData(d => ({ ...d, displayName: newValue }))}
+          required
+          disabled={disabled}
+        />
+        <TextField
+          label="Correo electrónico:"
+          value={data.email}
+          onChange={newValue => setData(d => ({ ...d, email: newValue }))}
+          required
+          disabled={disabled}
+        />
+        <SecretField
+          label={username ? 'Nueva contraseña (opcional):' : 'Contraseña:'}
+          value={data.password}
+          onChange={newValue => setData(d => ({ ...d, password: newValue }))}
+          required={!username}
+          disabled={disabled}
+        />
+        <SelectField
+          label="Rol:"
+          value={data.role}
+          onChange={newValue => setData(d => ({ ...d, role: newValue }))}
+          options={[
+            { value: 'user', label: 'Usuario (Cliente)' },
+            { value: 'operador', label: 'Operador (Fábrica / Stock)' },
+            { value: 'admin', label: 'Administrador' },
+          ]}
+          required
+          disabled={disabled}
+        />
+      </Form>
+    </div>
+  );
 }

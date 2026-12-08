@@ -10,7 +10,7 @@ export default function Users() {
 
   async function loadList() {
     const res = await getUsers();
-    setList(res);
+    setList(Array.isArray(res) ? res : []);
   }
 
   useEffect(() => {
@@ -21,11 +21,11 @@ export default function Users() {
   const eliminarUsuario = async (username) => {
     const result = await Swal.fire({
       title: 'Confirmar la eliminación del usuario',
-      text: 'Esta acción elimina el usuario y no se podrá revertir.',
+      text: `Se eliminará a "${username}" y no se podrá revertir.`,
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: '#d33',
-      cancelButtonColor: '#3085d6',
+      confirmButtonColor: '#dc2626',
+      cancelButtonColor: '#111827',
       confirmButtonText: 'Eliminar',
       cancelButtonText: 'Cancelar'
     });
@@ -36,72 +36,80 @@ export default function Users() {
     }
   };
 
-  return <div>
-    <div
-      style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center'
-      }}
-    >
-      <h4>
-        Usuarios
-      </h4>
+  function getRoleBadge(role) {
+    if (role === 'admin') return <span className="cb-badge cb-badge-out">Administrador</span>;
+    if (role === 'operador') return <span className="cb-badge cb-badge-low">Operador Fábrica</span>;
+    return <span className="cb-badge cb-badge-ok">Usuario</span>;
+  }
 
-      <div>
-        <button
-          onClick={() => navigate('/users/new')}
-        >
-          Agregar
-        </button>
+  return (
+    <div className="cb-container">
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '1rem',
+          marginBottom: '1.5rem'
+        }}
+      >
+        <div>
+          <h1 style={{ margin: 0 }}>Gestión de Usuarios</h1>
+          <p style={{ margin: '0.25rem 0 0', color: 'var(--cb-muted)' }}>
+            Administradores, operadores de fábrica y clientes registrados
+          </p>
+        </div>
 
-        <button
-          onClick={() => loadList()}
-        >
-          Actualizar
-        </button>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button className="cb-btn cb-btn-accent" onClick={() => navigate('/users/new')}>
+            + Agregar Usuario
+          </button>
+          <button className="cb-btn cb-btn-primary" onClick={() => loadList()}>
+            Actualizar
+          </button>
+        </div>
+      </div>
+
+      <div className="cb-card">
+        <div className="cb-table-wrapper">
+          <table className="cb-table data-table">
+            <thead>
+              <tr>
+                <th>Nombre de usuario</th>
+                <th>Nombre completo</th>
+                <th>Email</th>
+                <th>Rol</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map(row => (
+                <tr key={row.username}>
+                  <td><strong>{row.username}</strong></td>
+                  <td>{row.displayName}</td>
+                  <td>{row.email}</td>
+                  <td>{getRoleBadge(row.role)}</td>
+                  <td style={{ display: 'flex', gap: '0.5rem' }}>
+                    <button
+                      className="cb-btn cb-btn-primary"
+                      onClick={() => navigate(`/users/${row.username}/edit`)}
+                    >
+                      Modificar
+                    </button>
+                    <button
+                      className="cb-btn cb-btn-danger"
+                      onClick={() => eliminarUsuario(row.username)}
+                    >
+                      Eliminar
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
-
-    <table
-      className="data-table"
-    >
-      <thead>
-        <tr>
-          <th>Nombre de usuario</th>
-          <th>Nombre completo</th>
-          <th>Email</th>
-          <th>Rol</th>
-          <th>Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        {
-          list.map(row => <tr key={row.username}>
-            <td>{row.username}</td>
-            <td>{row.displayName}</td>
-            <td>{row.email}</td>
-            <td>{row.role}</td>
-            <td>
-              <button
-                onClick={() => eliminarUsuario(row.username)}
-              >
-                Eliminar
-              </button>
-              <button
-                onClick={() => navigate(`/users/${row.username}/edit`)}
-              >
-                Modificar
-              </button>
-            </td>
-          </tr>)
-        }
-      </tbody>
-    </table>
-
-    {/*<pre>
-      {JSON.stringify(list, null, 2)}
-    </pre>*/}
-
-  </div>;
+  );
 }

@@ -7,6 +7,7 @@ import useLogin from '../services/useLogin';
 import useApi from '../services/useApi';
 import useGlobal from '../services/useGlobal';
 import { toast } from 'react-toastify';
+import logoCb from '../logo-cb.jpeg';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -43,26 +44,46 @@ export default function Login() {
     navigate('/');
   }
 
-  return <Form
-    title="Login"
-    onSubmit={submitHandler}
-    submitLabel="Iniciar sesión"
-    onCancel={cancelHandler}
-    disabled={disabled}
-  >
-    <TextField
-      label="Nombre de usuario:"
-      value={data.username}
-      onChange={newValue => setData(data => ({ ...data, username: newValue }))}
-      required
-      disabled={disabled}
-    />
-    <SecretField
-      label="Contraseña:"
-      value={data.password}
-      onChange={newValue => setData(data => ({ ...data, password: newValue }))}
-      required
-      disabled={disabled}
-    />
-  </Form>;
+  return (
+    <div className="cb-container" style={{ maxWidth: '520px', paddingTop: '2.5rem' }}>
+      <div style={{ textAlign: 'center', marginBottom: '0.5rem' }}>
+        <img
+          src={logoCb}
+          alt="Castro Barro"
+          style={{
+            height: '115px',
+            width: 'auto',
+            mixBlendMode: 'multiply',
+            marginBottom: '0.25rem',
+          }}
+        />
+        <p style={{ margin: 0, color: 'var(--cb-muted)', fontSize: '0.9rem' }}>
+          Acceso al Sistema de Fábrica y Ventas
+        </p>
+      </div>
+
+      <Form
+        title="Iniciar Sesión"
+        onSubmit={submitHandler}
+        submitLabel="Ingresar"
+        onCancel={cancelHandler}
+        disabled={disabled}
+      >
+        <TextField
+          label="Nombre de usuario:"
+          value={data.username}
+          onChange={newValue => setData(data => ({ ...data, username: newValue }))}
+          required
+          disabled={disabled}
+        />
+        <SecretField
+          label="Contraseña:"
+          value={data.password}
+          onChange={newValue => setData(data => ({ ...data, password: newValue }))}
+          required
+          disabled={disabled}
+        />
+      </Form>
+    </div>
+  );
 }

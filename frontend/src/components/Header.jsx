@@ -1,32 +1,32 @@
-export default function Form({
-  title,
-  children,
-  onSubmit,
-  submitLabel = "Enviar",
-  onCancel,
-  cancelLabel = "Cancelar",
-  disabled = false
-}) {
-  return <form
-    onSubmit={onSubmit}
-  >
-    {title && <h3>{title}</h3>}
-    {children}
-
-    <div
-      className="form-buttons"
+export default function Header({ onClickMenu }) {
+  return (
+    <header
+      style={{
+        backgroundColor: 'var(--cb-black)',
+        color: '#ffffff',
+        padding: '0.4rem 2rem',
+        fontSize: '0.8rem',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+      }}
     >
-      {onCancel && <input
+      <span>Fábrica de Cepillos, Lampazos y Escobas — Venta Directa</span>
+      <button
         type="button"
-        value={cancelLabel}
-        onClick={onCancel}
-        disabled={disabled}
-      />}
-      <input
-        type="submit"
-        value={submitLabel}
-        disabled={disabled}
-      />
-    </div>
-  </form>;
+        onClick={onClickMenu}
+        style={{
+          background: 'transparent',
+          border: '1px solid rgba(255,255,255,0.3)',
+          color: '#ffffff',
+          borderRadius: '4px',
+          padding: '0.2rem 0.6rem',
+          cursor: 'pointer',
+          fontSize: '0.75rem',
+        }}
+      >
+        Menú
+      </button>
+    </header>
+  );
 }

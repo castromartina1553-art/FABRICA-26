@@ -6,17 +6,33 @@ import Login from './pages/Login';
 import NotFound from './pages/NotFound';
 import Users from './pages/Users';
 import User from './pages/User';
+import Productos from './pages/Productos';
+import ProductoForm from './pages/ProductoForm';
 
 const routes = [
   {
     path: '/',
-    element: <MainLayout >
-      <Outlet />
-    </MainLayout>,
+    element: (
+      <MainLayout>
+        <Outlet />
+      </MainLayout>
+    ),
     children: [
       {
         path: '/',
         element: <Home />,
+      },
+      {
+        path: '/productos',
+        element: <Productos />,
+      },
+      {
+        path: '/productos/new',
+        element: <ProductoForm />,
+      },
+      {
+        path: '/productos/:id/edit',
+        element: <ProductoForm />,
       },
       {
         path: '/about',
