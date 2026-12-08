@@ -19,7 +19,7 @@ export class ProductService {
         if (!produ.precio)
             throw new Error('El precio es obligatorio');
 
-        if (!produ.stock)
+        if (produ.stock === undefined || produ.stock === null || produ.stock === '')
             throw new Error('El stock es obligatorio');
         const existentProdu = await this.productRepo.findOne({ //fin devuelve una lista
             produname: produ.produname

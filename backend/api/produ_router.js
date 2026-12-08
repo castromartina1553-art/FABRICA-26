@@ -11,8 +11,26 @@ export function configureProduRouter(router) {
         res.json(products.map(product => ({ 
             produname: product.produname,
             precio: product.precio,
-            stock: product.stock
+            descripcion: product.descripcion || '',
+            stock: product.stock,
+            categoria: product.categoria || 'General',
+            imagen: product.imagen || ' '
         })));
+    });
+
+    router.get('/products/:produname', async (req, res) => {
+        const product = await ProductService.getByUsername(req.params.produname);
+        if (!product) {
+            return res.status(404).json({ message: 'Producto no encontrado' });
+        }
+        res.json({
+            produname: product.produname,
+            precio: product.precio,
+            descripcion: product.descripcion || '',
+            stock: product.stock,
+            categoria: product.categoria || 'General',
+            imagen: product.imagen || ' '
+        });
     });
 
     router.post('/products', checkRoleMiddleware(['operador']), async (req, res) => {
@@ -27,8 +45,8 @@ export function configureProduRouter(router) {
 
     router.delete('/products/:produname',checkRoleMiddleware(['operador']), async (req, res) => {
         try{
-        const deleted = await ProductService.deleteByName(req.params.produname);
-        res.json({ message: "Producto eliminado" });
+            await ProductService.deleteByName(req.params.produname);
+             res.json({ message: "Producto eliminado" });
         } catch (error) {
             res.status(400).json({ message: error.message });
         }
