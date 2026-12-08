@@ -14,20 +14,20 @@ export function configureUserRouter(router) {
             role: user.role
         })));
     });
-    router.post('/users', async (req, res) => { //agregar middlware check
+    router.post('/users', checkRoleMiddleware(['admin']), async (req, res) => {
         const user = req.body; 
         const newUser = await UserService.add(user);
         res.json({ newUser });
     });
-    router.delete('/users/:name', (req, res) => {
+    router.delete('/users/:name', checkRoleMiddleware(['admin']), async (req, res) => {
         const name = req.params.name;
-        UserService.deleteByName(name);
+        await UserService.deleteByName(name);
         res.json({ message: 'Usuario eliminado' });
     });
-    router.patch('/users/:name', (req, res) => {
+    router.patch('/users/:name', checkRoleMiddleware(['admin']), async (req, res) => {
         const name = req.params.name;
         const user = req.body;
-        UserService.updateByName(name, user);
+        await UserService.updateByName(name, user);
         res.json({ message: 'Usuario actualizado' });
     });
 }

@@ -16,8 +16,8 @@ const app = express();
 
 app.use(express.json()); //decodificame los json
 app.use(cors()); //habilita el cors para que se pueda acceder desde cualquier origen
+app.use(checkAuthorizationTokenMiddleware); //usa el middleware de check authorization 
 app.use(logMiddleware); //usa el middleware de log
-app.use(checkAuthorizationTokenMiddleware); //usa el middleware de check authorization token
 
 const apiRouter = express.Router();
 app.use('/api', apiRouter); //usa el router de api
@@ -31,7 +31,7 @@ try{ //el try (intenta) conectarse y si no puede va al catch
     await mongoose.connect(config.dbConnection); // el await es conectar con funciones asincronicas
     console.log('Conectado a MongoDB');
 
-    app.listen(config, () => {
+    app.listen(config.port, () => {
         console.log(`Server is running on http://localhost:${config.port}`);
     });
 } catch (error) {

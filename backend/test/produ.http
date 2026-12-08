@@ -3,7 +3,7 @@ GET http://localhost:3000/api/products
 
 
 
-@authorizationToken = c800e4fc7ead29bd5698ee15b05509fc75f1a3818d029d395923ffa4987bc263
+@authorizationToken = 616e0d8a5408baf416ec6a396274f8e6c4c3fdf3dcedd4b61f0fa992249bc3d7
 ###
 
 POST http://localhost:3000/api/products

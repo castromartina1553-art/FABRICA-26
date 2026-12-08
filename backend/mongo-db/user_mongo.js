@@ -5,6 +5,6 @@ export default mongoose.model ('users', new mongoose.Schema({ //definimos un mod
     password: {type: String, required: true},
     displayName: {type: String, required: true},
     email: {type: String, required: true},
-    role: {type: String, enum: ['admin', 'user'], default: 'user'}    
+    role: {type: String, enum: ['admin','operador', 'user'], default: 'user'}    
 })); 
 

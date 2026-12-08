@@ -1,6 +1,7 @@
 import { getDependency } from '../dependency.js';
 import bcrypt from 'bcrypt';
 
+
 export class UserService {
     constructor(){
         this.userRepo = getDependency('userRepo');
@@ -49,6 +50,6 @@ export class UserService {
                 throw new Error('La contraseña no puede ser 1234');
             userData.password = await bcrypt.hash(user.password, 10);
         }
-        return this.userRepo.updateOne( {username: name}, userData);
+        return this.userRepo.updateOne( {username: name}, user);
     }   
 }
