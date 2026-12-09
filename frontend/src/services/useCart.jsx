@@ -4,18 +4,20 @@ import { toast } from 'react-toastify';
 const CartContext = createContext(null);
 
 export function CartProvider({ children }) {
-  const [cart, setCart] = useState(() => {
-  try {
-    const saved = localStorage.getItem('cb_cart');
-    return saved ? JSON.parse(saved) : [];
-  } catch {
-    return [];
-  }
-});
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
-useEffect(() => {
-  localStorage.setItem('cb_cart', JSON.stringify(cart));
-}, [cart]);
+  const [cart, setCart] = useState(() => {
+    try {
+      const saved = localStorage.getItem('cb_cart');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem('cb_cart', JSON.stringify(cart));
+  }, [cart]);
 
   function addToCart(product) {
     if (product.stock <= 0) {
@@ -24,23 +26,23 @@ useEffect(() => {
     }
 
     const existingItem = cart.find(item => item.produname === product.produname);
-    
+
     if (existingItem) {
       if (existingItem.cantidad >= product.stock) {
-      toast.warning(`Solo hay ${product.stock} unidades en stock.`);
-      return;
+        toast.warning(`Solo hay ${product.stock} unidades en stock.`);
+        return;
       }
-    toast.success(`+1 ${product.produname} en el pedido`);
-    setCart(prev => 
-      prev.map(i =>
+      toast.success(`+1 ${product.produname} en el pedido`);
+      setCart(prev =>
+        prev.map(i =>
           i.produname === product.produname
             ? { ...i, cantidad: i.cantidad + 1 }
             : i
         )
       );
-      } else {
-        toast.success(`"${product.produname}" agregado al carrito`);
-        setCart(prev => [
+    } else {
+      toast.success(`"${product.produname}" agregado al carrito`);
+      setCart(prev => [
         ...prev,
         {
           produname: product.produname,
@@ -50,7 +52,7 @@ useEffect(() => {
           cantidad: 1,
         },
       ]);
-    };
+    }
   }
 
   function updateQty(produname, newQty) {
@@ -76,12 +78,14 @@ useEffect(() => {
   }
 
   const cartCount = cart.reduce((acc, item) => acc + item.cantidad, 0);
+  const cartTotal = cart.reduce((acc, item) => acc + Number(item.precio) * item.cantidad, 0);
 
   return (
     <CartContext.Provider
       value={{
         cart,
         cartCount,
+        cartTotal,
         drawerOpen,
         setDrawerOpen,
         addToCart,
