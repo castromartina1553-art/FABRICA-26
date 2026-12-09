@@ -24,40 +24,53 @@ export class OrderService {
 
         // 1. Validar stock y calcular subtotales reales desde la BD
         for (const item of orderData.items) {
+            const cantidad = Number(item.cantidad);
+            if (!Number.isFinite(cantidad) || cantidad <= 0) {
+                throw new Error(`Cantidad inválida para "${item.produname}"`);
+            }
+
             const product = await this.productRepo.findOne({ produname: item.produname });
             if (!product) {
                 throw new Error(`El producto "${item.produname}" no existe`);
             }
-            if (product.stock < item.cantidad) {
-                throw new Error(`Stock insuficiente para "${item.produname}" (disponible: ${product.stock})`);
+
+            const stockActual = Number(product.stock);
+            const precioActual = Number(product.precio);
+
+            if (stockActual < cantidad) {
+                throw new Error(`Stock insuficiente para "${item.produname}" (disponible: ${stockActual})`);
             }
 
-            const subtotal = product.precio * item.cantidad;
+            const subtotal = precioActual * cantidad;
             total += subtotal;
 
             itemsProcesados.push({
                 produname: product.produname,
-                precio: product.precio,
-                cantidad: item.cantidad,
-                subtotal
+                precio: precioActual,
+                cantidad,
+                subtotal,
+                nuevoStock: stockActual - cantidad,
             });
         }
 
-        // 2. Descontar stock en MongoDB
+        // 2. Descontar stock en MongoDB como número
         for (const item of itemsProcesados) {
             await this.productRepo.updateOne(
                 { produname: item.produname },
-                { $inc: { stock: -item.cantidad } }
+                { $set: { stock: Number(item.nuevoStock) } }
             );
         }
 
-        // 3. Guardar el pedido
+        // 3. Guardar el pedido (sin el campo auxiliar nuevoStock)
+        const itemsParaGuardar = itemsProcesados.map(({ nuevoStock, ...rest }) => rest);
+
         return await this.orderRepo.create({
             cliente: orderData.cliente || 'Cliente Web',
             telefono: orderData.telefono || '',
-            items: itemsProcesados,
+            nota: orderData.nota || '',
+            items: itemsParaGuardar,
             total,
-            estado: 'pendiente'
+            estado: 'pendiente',
         });
     }
 
