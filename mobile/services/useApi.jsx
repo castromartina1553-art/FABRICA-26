@@ -4,7 +4,7 @@ import { useState, createContext, useContext } from 'react';
 export const ApiContext = createContext();
 
 export function ApiProvider({ children }) {
-  const [urlBase, setUrlBase] = useState('http://10.200.23.127:3000/api');
+  const [urlBase, setUrlBase] = useState('http://192.168.0.154:3000/api');
   const [authorization, setAuthorization] = useState('');
 
   async function request(url, options) {
@@ -33,9 +33,11 @@ export function ApiProvider({ children }) {
       ...options,
     });
 
-    if (!res.ok)
-      throw new Error(`Error en la petición: ${res.status} ${res.statusText}`);
-
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => null);
+      throw new Error(errBody?.message || `Error en la petición: ${res.status} ${res.statusText}`);
+    }
+    
     if (options.json)
       return await res.json();
 
