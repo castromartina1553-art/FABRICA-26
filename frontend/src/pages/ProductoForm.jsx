@@ -1,134 +1,231 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import Form from '../components/Form';
 import TextField from '../components/TextField';
+import SelectField from '../components/SelectField';
 import useApi from '../services/useApi';
+import { toast } from 'react-toastify';
+import logoCb from '../logo-cb.jpeg';
 
 export default function ProductoForm() {
-  const { produname } = useParams();
-  const isEditing = Boolean(produname);
+  const { id } = useParams();
   const navigate = useNavigate();
-  const { getJson, postJson, patchJson } = useApi();
+  const api = useApi();
+
+  const isEditing = Boolean(id);
+  const [loading, setLoading] = useState(false);
+
+  const { urlBase, authorization } = useApi(); // asegúrate de extraer urlBase y authorization de useApi()
+  const [uploadingImg, setUploadingImg] = useState(false);
 
   const [formData, setFormData] = useState({
     produname: '',
+    categoria: 'Escobas',
+    descripcion: '',
     precio: '',
     stock: '',
+    imagen: '',
   });
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
 
   useEffect(() => {
     if (!isEditing) return;
 
-    async function loadProduct() {
+    async function fetchProduct() {
       try {
         setLoading(true);
-        const list = await getJson('/products');
-        const found = list.find((p) => p.produname === decodeURIComponent(produname));
+        const list = await api.getJson('/products');
+        const found = (Array.isArray(list) ? list : []).find(
+          p => p.produname === decodeURIComponent(id)
+        );
         if (found) {
           setFormData({
             produname: found.produname,
-            precio: found.precio,
-            stock: found.stock,
+            categoria: found.categoria || 'Escobas',
+            descripcion: found.descripcion || '',
+            precio: String(found.precio),
+            stock: String(found.stock),
+            imagen: found.imagen || '',
           });
+        } else {
+          toast.error('Producto no encontrado');
+          navigate('/productos');
         }
-      } catch (err) {
-        toast.error('No se pudo cargar el producto.');
+      } catch (error) {
+        toast.error(error?.message || 'Error al cargar el producto');
       } finally {
         setLoading(false);
       }
     }
-    loadProduct();
-  }, [isEditing, produname]);
 
-  function handleChange(e) {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
-  }
+    fetchProduct();
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setError('');
     setLoading(true);
 
-    const payload = {
-      produname: formData.produname.trim(),
-      precio: Number(formData.precio),
-      stock: Number(formData.stock),
-    };
-
     try {
+      const payload = {
+        produname: formData.produname.trim(),
+        categoria: formData.categoria,
+        descripcion: formData.descripcion.trim(),
+        precio: Number(formData.precio),
+        stock: Number(formData.stock),
+        imagen: formData.imagen.trim(),
+      };
+
       if (isEditing) {
-        await patchJson(`/products/${encodeURIComponent(produname)}`, payload);
+        await api.patchJson(`/products/${encodeURIComponent(id)}`, payload);
+        toast.success('Producto actualizado correctamente');
       } else {
-        await postJson('/products', payload);
+        await api.postJson('/products', payload);
+        toast.success('Artículo creado y publicado en el catálogo');
       }
+
       navigate('/productos');
-    } catch (err) {
-      toast.error('Error al guardar el producto. Verifica que tengas permisos de administrador.');
+    } catch (error) {
+      toast.error(error?.message || 'Error al guardar el producto');
     } finally {
       setLoading(false);
     }
   }
 
-  return (
-    <div className="cb-container">
-      {error && (
-        <div
-          style={{
-            maxWidth: '480px',
-            margin: '1rem auto',
-            padding: '0.75rem',
-            background: '#fee2e2',
-            color: 'var(--cb-danger)',
-            borderRadius: '8px',
-          }}
-        >
-          {error}
-        </div>
-      )}
+  async function handleImageFileChange(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
 
-      <Form
-        title={isEditing ? `Editar: ${decodeURIComponent(produname)}` : 'Nuevo Artículo de Fábrica'}
-        onSubmit={handleSubmit}
-        submitLabel={isEditing ? 'Guardar Cambios' : 'Crear Artículo'}
-        onCancel={() => navigate('/productos')}
-        disabled={loading}
-      >
-        <TextField
-            label="Nombre del Producto:"
+  setUploadingImg(true);
+  try {
+    const data = new FormData();
+    data.append('imagen', file);
+
+    const res = await fetch(`${urlBase}/upload`, {
+      method: 'POST',
+      headers: authorization ? { Authorization: authorization } : {},
+      body: data,
+    });
+
+    if (!res.ok) throw new Error('Error al subir la imagen');
+    const json = await res.json();
+
+    setFormData(p => ({ ...p, imagen: json.url }));
+    toast.success('Imagen subida correctamente');
+  } catch (error) {
+    toast.error(error?.message || 'No se pudo subir la imagen');
+  } finally {
+    setUploadingImg(false);
+  }
+}
+
+  return (
+    <div className="cb-container" style={{ maxWidth: '620px' }}>
+      <div className="cb-card">
+        <Form
+          title={isEditing ? `Editando: ${decodeURIComponent(id)}` : 'Nuevo Artículo de Fábrica'}
+          onSubmit={handleSubmit}
+          submitLabel={isEditing ? 'Guardar Cambios' : 'Crear Artículo'}
+          onCancel={() => navigate('/productos')}
+          disabled={loading}
+        >
+          <TextField
+            label="Nombre del artículo:"
             value={formData.produname}
-            onChange={newValue => setFormData(prev => ({ ...prev, produname: newValue }))}
+            onChange={val => setFormData(p => ({ ...p, produname: val }))}
             required
             disabled={loading}
-        />
-        <TextField
-          label="Precio ($):"
-          type="number"
-          name="precio"
-          min="0"
-            step="0.01"
-            value={formData.precio}
-            onChange={handleChange}
-            placeholder="Ej. 3500"
-            required
           />
 
-        <TextField
-          label="Stock Inicial (unidades):"
-          type="number"
-          name="stock"
-          min="0"
-          value={formData.stock}
-          onChange={handleChange}
-          placeholder="Ej. 50"
-          required
-        />
-      </Form>
+          <SelectField
+            label="Categoría:"
+            value={formData.categoria}
+            onChange={val => setFormData(p => ({ ...p, categoria: val }))}
+            options={[
+              { value: 'Escobas', label: 'Escobas' },
+              { value: 'Lampazos', label: 'Lampazos' },
+              { value: 'Cepillos', label: 'Cepillos' },
+              { value: 'Repuestos', label: 'Repuestos' },
+              { value: 'General', label: 'General' },
+            ]}
+            required
+            disabled={loading}
+          />
+
+          <TextField
+            label="Descripción corta (material, medida, cabo):"
+            value={formData.descripcion}
+            onChange={val => setFormData(p => ({ ...p, descripcion: val }))}
+            disabled={loading}
+          />
+
+          <TextField
+            label="Precio ($):"
+            value={formData.precio}
+            onChange={val => setFormData(p => ({ ...p, precio: val }))}
+            required
+            disabled={loading}
+          />
+
+          <TextField
+            label="Stock inicial (unidades):"
+            value={formData.stock}
+            onChange={val => setFormData(p => ({ ...p, stock: val }))}
+            required
+            disabled={loading}
+          />
+
+          <TextField
+            label="URL o ruta de imagen (ej. /productos/escoba.jpg):"
+            value={formData.imagen}
+            onChange={val => setFormData(p => ({ ...p, imagen: val }))}
+            disabled={loading}
+          />
+
+          {/* Vista previa de la foto */}
+          <div
+            style={{
+              marginTop: '0.5rem',
+              marginBottom: '1rem',
+              padding: '1rem',
+              borderRadius: '12px',
+              border: '1px dashed var(--cb-border)',
+              backgroundColor: '#f8fafc',
+              textAlign: 'center',
+            }}
+          >
+            <div style={{ marginBottom: '0.75rem' }}>
+              <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.35rem', fontSize: '0.9rem' }}>
+                Subir foto desde la PC:
+              </label>
+              <input
+              type="file"
+              accept="image/*"
+              onChange={handleImageFileChange}
+              disabled={loading || uploadingImg}
+              />
+              {uploadingImg && (
+                <span style={{ display: 'block', fontSize: '0.82rem', color: 'var(--cb-accent)', marginTop: '0.25rem' }}>
+                  Subiendo imagen...
+                </span>
+            )}
+            </div>
+            <span style={{ display: 'block', fontSize: '0.78rem', color: 'var(--cb-muted)', marginBottom: '0.5rem' }}>
+              Vista previa en el catálogo
+            </span>
+            <img
+              src={formData.imagen || logoCb}
+              alt="Vista previa"
+              onError={e => { e.currentTarget.src = logoCb; }}
+              style={{
+                height: '120px',
+                maxWidth: '100%',
+                objectFit: 'contain',
+                borderRadius: '8px',
+              }}
+            />
+          </div>
+        </Form>
+      </div>
     </div>
-    
   );
 }

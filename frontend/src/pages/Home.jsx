@@ -1,298 +1,487 @@
-import { useEffect, useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import useApi from '../services/useApi';
+import useCart from '../services/useCart';
 import logoCb from '../logo-cb.jpeg';
+import { useLocation } from 'react-router-dom';
+
+const CATEGORIAS = ['Todos', 'Escobas', 'Lampazos', 'Cepillos', 'Plumeros'];
 
 export default function Home() {
-  const { getJson } = useApi();
-  const [products, setProducts] = useState([]);
-  const [search, setSearch] = useState('');
-  const [cart, setCart] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [orderMessage, setOrderMessage] = useState('');
+  const api = useApi();
+  const { addToCart } = useCart();
 
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [categoriaActiva, setCategoriaActiva] = useState('Todos');
+  const [orden, setOrden] = useState('relevancia');
+
+  // Estado formulario contacto rápido
+  const [contact, setContact] = useState({ nombre: '', correo: '', mensaje: '' });
+  const { hash } = useLocation();
   useEffect(() => {
-    async function loadProducts() {
-      try {
-        setLoading(true);
-        const data = await getJson('/products');
-        setProducts(Array.isArray(data) ? data : []);
-      } catch (err) {
-        setError('No se pudo cargar el catálogo de productos.');
-      } finally {
-        setLoading(false);
+    if (hash === '#catalogo') {
+      const el = document.getElementById('catalogo');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth' });
       }
     }
+  }, [hash]);
+
+  async function loadProducts() {
+    try {
+      setLoading(true);
+      const data = await api.getJson('/products');
+      const list = Array.isArray(data) ? data : (data?.products || data?.data || []);
+      setProducts(list);
+    } catch (error) {
+      console.error('Error cargando catálogo:', error);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
     loadProducts();
+    window.addEventListener('cb-reload-products', loadProducts);
+    return () => window.removeEventListener('cb-reload-products', loadProducts);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const filteredProducts = products.filter((p) =>
-    p.produname.toLowerCase().includes(search.toLowerCase())
-  );
-
-  function addToCart(product) {
-    setOrderMessage('');
-    setCart((prev) => {
-      const existing = prev.find((item) => item.produname === product.produname);
-      if (existing) {
-        if (existing.cantidad >= product.stock) return prev;
-        return prev.map((item) =>
-          item.produname === product.produname
-            ? { ...item, cantidad: item.cantidad + 1 }
-            : item
-        );
-      }
-      return [...prev, { ...product, cantidad: 1 }];
+  const filteredProducts = useMemo(() => {
+    let list = products.filter(p => {
+      const matchesSearch = p.produname.toLowerCase().includes(search.toLowerCase());
+      const matchesCat =
+        categoriaActiva === 'Todos' ||
+        (p.categoria || '').toLowerCase() === categoriaActiva.toLowerCase() ||
+        p.produname.toLowerCase().includes(categoriaActiva.slice(0, -1).toLowerCase());
+      return matchesSearch && matchesCat;
     });
-  }
 
-  function removeFromCart(produname) {
-    setCart((prev) => prev.filter((item) => item.produname !== produname));
-  }
+    if (orden === 'menor-precio') {
+      list = [...list].sort((a, b) => a.precio - b.precio);
+    } else if (orden === 'mayor-precio') {
+      list = [...list].sort((a, b) => b.precio - a.precio);
+    }
+    return list;
+  }, [products, search, categoriaActiva, orden]);
 
-  const totalVenta = cart.reduce(
-    (acc, item) => acc + Number(item.precio) * item.cantidad,
-    0
-  );
-
-  function handleConfirmOrder() {
-    if (cart.length === 0) return;
-    setOrderMessage(
-      `¡Pedido registrado por $${totalVenta.toLocaleString('es-AR')}! Nos comunicaremos para coordinar la entrega.`
-    );
-    setCart([]);
+  function handleWhatsAppContact(e) {
+    e.preventDefault();
+    const texto = `Hola Castro Barro! Soy ${contact.nombre || 'un cliente'}. ${contact.mensaje}`;
+    window.open(`https://wa.me/5492640000000?text=${encodeURIComponent(texto)}`, '_blank');
   }
 
   return (
-    <div className="cb-container">
-      {/* Banner principal de marca */}
-      <div
-        className="cb-card"
+    <div>
+      {/* 1. HERO BANNER LUMINOSO */}
+      <section
         style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '1.5rem',
-          marginBottom: '2rem',
-          borderLeft: '6px solid var(--cb-black)',
+          backgroundColor: '#ffffff',
+          borderBottom: '1px solid var(--cb-border)',
+          padding: '3.5rem 0',
         }}
       >
-        <div>
-          <span
-            style={{
-              fontSize: '0.8rem',
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              color: 'var(--cb-accent)',
-              letterSpacing: '1px',
-            }}
-          >
-            Venta Directa de Fábrica
-          </span>
-          <h1 style={{ margin: '0.35rem 0', fontSize: '1.8rem' }}>
-            Castro Barro
-          </h1>
-          <p style={{ margin: 0, color: 'var(--cb-muted)' }}>
-            Fábrica de Cepillos, Lampazos y Escobas. Calidad industrial y hogar.
-          </p>
-        </div>
-        <img
-          src={logoCb}
-          alt="Logo Castro Barro"
-          style={{ height: '90px', mixBlendMode: 'multiply' }}
-        />
-      </div>
-
-      {/* Buscador */}
-      <div style={{ marginBottom: '1.5rem' }}>
-        <input
-          type="text"
-          placeholder="Buscar artículo (ej. Escoba, Lampazo, Cepillo)..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          style={{
-            width: '100%',
-            padding: '0.8rem 1rem',
-            borderRadius: '10px',
-            border: '1px solid var(--cb-border)',
-            fontSize: '1rem',
-          }}
-        />
-      </div>
-
-      {error && (
-        <div className="cb-card" style={{ color: 'var(--cb-danger)', marginBottom: '1rem' }}>
-          {error}
-        </div>
-      )}
-
-      {/* Grilla Catálogo + Carrito de Venta */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-          gap: '1.5rem',
-          alignItems: 'start',
-        }}
-      >
-        {/* Listado de productos */}
         <div
+          className="cb-container"
           style={{
-            gridColumn: 'span 2',
+            paddingTop: 0,
+            paddingBottom: 0,
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-            gap: '1rem',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gap: '2.5rem',
+            alignItems: 'center',
           }}
         >
-          {loading ? (
-            <p>Cargando artículos de fábrica...</p>
-          ) : filteredProducts.length === 0 ? (
-            <p style={{ color: 'var(--cb-muted)' }}>No se encontraron productos.</p>
-          ) : (
-            filteredProducts.map((prod) => (
-              <div
-                key={prod.produname}
-                className="cb-card"
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                }}
-              >
-                <div>
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      marginBottom: '0.75rem',
-                    }}
-                  >
-                    <span
-                      className={`cb-badge ${
-                        prod.stock > 0 ? 'cb-badge-ok' : 'cb-badge-out'
-                      }`}
-                    >
-                      {prod.stock > 0 ? `Stock: ${prod.stock}` : 'Sin stock'}
-                    </span>
-                  </div>
-                  <h3 style={{ margin: '0 0 0.5rem 0', fontSize: '1.1rem' }}>
-                    {prod.produname}
-                  </h3>
-                  <p
-                    style={{
-                      fontSize: '1.4rem',
-                      fontWeight: 700,
-                      color: 'var(--cb-black)',
-                      margin: '0 0 1rem 0',
-                    }}
-                  >
-                    ${Number(prod.precio).toLocaleString('es-AR')}
-                  </p>
-                </div>
-
-                <button
-                  className="cb-btn cb-btn-primary"
-                  disabled={prod.stock <= 0}
-                  onClick={() => addToCart(prod)}
-                  style={{
-                    width: '100%',
-                    opacity: prod.stock <= 0 ? 0.5 : 1,
-                  }}
-                >
-                  {prod.stock > 0 ? '+ Agregar al pedido' : 'Agotado'}
-                </button>
-              </div>
-            ))
-          )}
-        </div>
-
-        {/* Resumen de Pedido / Venta */}
-        <div className="cb-card" style={{ position: 'sticky', top: '1rem' }}>
-          <h3 style={{ marginTop: 0, borderBottom: '1px solid var(--cb-border)', paddingBottom: '0.75rem' }}>
-            Detalle de Compra
-          </h3>
-
-          {orderMessage && (
-            <div
+          <div>
+            <span
               style={{
-                background: '#dcfce7',
-                color: 'var(--cb-success)',
-                padding: '0.75rem',
-                borderRadius: '8px',
-                fontSize: '0.9rem',
-                marginBottom: '1rem',
+                display: 'inline-block',
+                fontSize: '0.78rem',
+                fontWeight: 800,
+                letterSpacing: '1.2px',
+                color: 'var(--cb-accent)',
+                textTransform: 'uppercase',
+                marginBottom: '0.75rem',
               }}
             >
-              {orderMessage}
-            </div>
-          )}
-
-          {cart.length === 0 ? (
-            <p style={{ color: 'var(--cb-muted)', fontSize: '0.9rem' }}>
-              Selecciona cepillos, lampazos o escobas del catálogo para armar tu pedido.
+              Venta directa de fábrica
+            </span>
+            <h1
+              style={{
+                fontSize: 'clamp(2.1rem, 4vw, 3.2rem)',
+                lineHeight: 1.1,
+                margin: '0 0 1.1rem',
+                color: 'var(--cb-black)',
+              }}
+            >
+              Todo para la limpieza, hecho para durar.
+            </h1>
+            <p
+              style={{
+                fontSize: '1.05rem',
+                lineHeight: 1.6,
+                color: 'var(--cb-muted)',
+                margin: '0 0 1.75rem',
+                maxWidth: '520px',
+              }}
+            >
+              Fabricamos y vendemos escobas, lampazos, cepillos y artículos de limpieza para
+              hogares, comercios, ferreterías e instituciones.
             </p>
-          ) : (
-            <>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {cart.map((item) => (
-                  <div
-                    key={item.produname}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      borderBottom: '1px solid var(--cb-border)',
-                      paddingBottom: '0.5rem',
-                    }}
-                  >
-                    <div>
-                      <strong style={{ display: 'block', fontSize: '0.95rem' }}>
-                        {item.produname}
-                      </strong>
-                      <small style={{ color: 'var(--cb-muted)' }}>
-                        {item.cantidad} x ${item.precio}
-                      </small>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <strong>${item.cantidad * item.precio}</strong>
-                      <button
-                        onClick={() => removeFromCart(item.produname)}
-                        className="cb-btn cb-btn-danger"
-                        style={{ padding: '0.2rem 0.5rem', fontSize: '0.8rem' }}
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <a href="#catalogo" className="cb-btn cb-btn-accent" style={{ padding: '0.75rem 1.4rem' }}>
+                Ver catálogo
+              </a>
+              <a href="#mayorista" className="cb-btn cb-btn-outline" style={{ padding: '0.75rem 1.4rem' }}>
+                Comprar por mayor
+              </a>
+            </div>
+          </div>
 
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  marginTop: '1.25rem',
-                  fontSize: '1.2rem',
-                  fontWeight: 700,
-                }}
-              >
-                <span>Total:</span>
-                <span>${totalVenta.toLocaleString('es-AR')}</span>
-              </div>
-
-              <button
-                className="cb-btn cb-btn-accent"
-                onClick={handleConfirmOrder}
-                style={{ width: '100%', marginTop: '1rem', padding: '0.75rem' }}
-              >
-                Confirmar Pedido
-              </button>
-            </>
-          )}
+          {/* Tarjeta derecha con logo CB */}
+          <div
+            style={{
+              backgroundColor: '#f8fafc',
+              border: '1px solid var(--cb-border)',
+              borderRadius: '24px',
+              padding: '2.5rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 10px 25px rgba(15, 23, 42, 0.05)',
+            }}
+          >
+            <img
+              src={logoCb}
+              alt="Castro Barro"
+              style={{
+                maxHeight: '210px',
+                width: 'auto',
+                mixBlendMode: 'multiply',
+              }}
+            />
+          </div>
         </div>
-      </div>
+
+        {/* 3 PILARES */}
+        <div
+          className="cb-container"
+          style={{
+            paddingBottom: 0,
+            paddingTop: '2.5rem',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+            gap: '1.25rem',
+          }}
+        >
+          <div className="cb-card" style={{ backgroundColor: '#f8fafc' }}>
+            <h3 style={{ margin: '0 0 0.4rem', fontSize: '1.05rem' }}>🏭 Fabricación propia</h3>
+            <p style={{ margin: 0, color: 'var(--cb-muted)', fontSize: '0.9rem', lineHeight: 1.5 }}>
+              Controlamos cada etapa para una calidad constante en cerdas, cabos y bases.
+            </p>
+          </div>
+          <div className="cb-card" style={{ backgroundColor: '#f8fafc' }}>
+            <h3 style={{ margin: '0 0 0.4rem', fontSize: '1.05rem' }}>📦 Mayor y menor</h3>
+            <p style={{ margin: 0, color: 'var(--cb-muted)', fontSize: '0.9rem', lineHeight: 1.5 }}>
+              Por unidad o por bulto, con precios directos de fábrica sin intermediarios.
+            </p>
+          </div>
+          <div className="cb-card" style={{ backgroundColor: '#f8fafc' }}>
+            <h3 style={{ margin: '0 0 0.4rem', fontSize: '1.05rem' }}>🚚 Entregas</h3>
+            <p style={{ margin: 0, color: 'var(--cb-muted)', fontSize: '0.9rem', lineHeight: 1.5 }}>
+              Coordinamos envío a comercios o retiro directo por nuestra planta.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. CATÁLOGO CON FOTOS, BUSCADOR Y PÍLDORAS */}
+      <section id="catalogo" className="cb-container" style={{ paddingTop: '3rem' }}>
+        <h2 style={{ fontSize: '1.85rem', margin: '0 0 0.35rem' }}>Catálogo</h2>
+        <p style={{ margin: '0 0 1.5rem', color: 'var(--cb-muted)' }}>
+          Elegí tus productos, armá el carrito y confirmá tu pedido directo a fábrica.
+        </p>
+
+        {/* Barra buscador + ordenar */}
+        <div
+          style={{
+            display: 'flex',
+            gap: '1rem',
+            flexWrap: 'wrap',
+            marginBottom: '1.1rem',
+          }}
+        >
+          <input
+            type="text"
+            placeholder="Buscar artículo (escoba, lampazo, cepillo...)"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            style={{
+              flex: 1,
+              minWidth: '240px',
+              padding: '0.75rem 1rem',
+              borderRadius: '10px',
+              border: '1px solid var(--cb-border)',
+              backgroundColor: '#ffffff',
+              fontSize: '0.95rem',
+            }}
+          />
+
+          <select
+            value={orden}
+            onChange={e => setOrden(e.target.value)}
+            style={{
+              padding: '0.75rem 1rem',
+              borderRadius: '10px',
+              border: '1px solid var(--cb-border)',
+              backgroundColor: '#ffffff',
+              fontSize: '0.92rem',
+              minWidth: '170px',
+            }}
+          >
+            <option value="relevancia">Ordenar: Destacados</option>
+            <option value="menor-precio">Menor precio</option>
+            <option value="mayor-precio">Mayor precio</option>
+          </select>
+        </div>
+
+        {/* Píldoras de categoría */}
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '2rem' }}>
+          {CATEGORIAS.map(cat => (
+            <button
+              key={cat}
+              type="button"
+              className={`cb-pill ${categoriaActiva === cat ? 'active' : ''}`}
+              onClick={() => setCategoriaActiva(cat)}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        {/* Grilla de tarjetas con imagen */}
+        {loading ? (
+          <p style={{ color: 'var(--cb-muted)' }}>Cargando productos...</p>
+        ) : filteredProducts.length === 0 ? (
+          <div className="cb-card" style={{ textAlign: 'center', padding: '2.5rem' }}>
+            <p style={{ margin: 0, color: 'var(--cb-muted)' }}>
+              No encontramos artículos que coincidan con tu búsqueda.
+            </p>
+          </div>
+        ) : (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(255px, 1fr))',
+              gap: '1.35rem',
+            }}
+          >
+            {filteredProducts.map(prod => {
+              const sinStock = prod.stock <= 0;
+              const stockBajo = prod.stock > 0 && prod.stock <= 15;
+
+              return (
+                <div
+                  key={prod.produname}
+                  className="cb-card"
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    padding: '1.1rem',
+                  }}
+                >
+                  <div>
+                    {/* Contenedor de imagen */}
+                    <div
+                      style={{
+                        width: '100%',
+                        height: '175px',
+                        borderRadius: '12px',
+                        backgroundColor: '#f8fafc',
+                        border: '1px solid var(--cb-border)',
+                        overflow: 'hidden',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        marginBottom: '0.9rem',
+                      }}
+                    >
+                      <img
+                        src={prod.imagen || logoCb}
+                        alt={prod.produname}
+                        onError={e => { e.currentTarget.src = logoCb; }}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: prod.imagen ? 'cover' : 'contain',
+                          padding: prod.imagen ? 0 : '1.5rem',
+                        }}
+                      />
+                    </div>
+
+                    {/* Badge de stock */}
+                    <div style={{ marginBottom: '0.55rem' }}>
+                      {sinStock ? (
+                        <span className="cb-badge cb-badge-out">Sin stock</span>
+                      ) : stockBajo ? (
+                        <span className="cb-badge cb-badge-low">Últimas {prod.stock}</span>
+                      ) : (
+                        <span className="cb-badge cb-badge-ok">En stock ({prod.stock})</span>
+                      )}
+                    </div>
+
+                    <h3 style={{ margin: '0 0 0.25rem', fontSize: '1.08rem' }}>{prod.produname}</h3>
+                    {prod.descripcion && (
+                      <p style={{ margin: '0 0 0.6rem', fontSize: '0.84rem', color: 'var(--cb-muted)' }}>
+                        {prod.descripcion}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <div
+                      style={{
+                        fontSize: '1.45rem',
+                        fontWeight: 800,
+                        color: 'var(--cb-black)',
+                        margin: '0.5rem 0 0.85rem',
+                      }}
+                    >
+                      ${Number(prod.precio).toLocaleString('es-AR')}
+                    </div>
+
+                    <button
+                      type="button"
+                      className="cb-btn cb-btn-primary"
+                      style={{ width: '100%' }}
+                      disabled={sinStock}
+                      onClick={() => addToCart(prod)}
+                    >
+                      {sinStock ? 'Sin disponibilidad' : '+ Agregar al pedido'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* 3. BANNER MAYORISTA */}
+      <section id="mayorista" className="cb-container" style={{ paddingTop: '1rem' }}>
+        <div
+          style={{
+            backgroundColor: 'var(--cb-black)',
+            color: '#ffffff',
+            borderRadius: '20px',
+            padding: '2.25rem 2.5rem',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '1.5rem',
+          }}
+        >
+          <div>
+            <h2 style={{ margin: '0 0 0.4rem', fontSize: '1.65rem' }}>
+              ¿Sos comercio o revendedor?
+            </h2>
+            <p style={{ margin: 0, color: '#cbd5e1', fontSize: '1rem' }}>
+              Compras por bulto o lote directo de fábrica, con precios especiales y entrega coordinada.
+            </p>
+          </div>
+          <a href="#contacto" className="cb-btn cb-btn-accent" style={{ padding: '0.8rem 1.5rem' }}>
+            Pedir lista mayorista
+          </a>
+        </div>
+      </section>
+
+      {/* 4. SOBRE NOSOTROS */}
+      <section className="cb-container" style={{ paddingTop: '1.5rem' }}>
+        <h2 style={{ fontSize: '1.75rem', margin: '0 0 0.35rem' }}>Sobre nosotros</h2>
+        <p style={{ margin: '0 0 1.5rem', color: 'var(--cb-muted)' }}>
+          Una fábrica dedicada a la elaboración y venta directa de artículos de limpieza.
+        </p>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+            gap: '1.25rem',
+          }}
+        >
+          <div className="cb-card">
+            <h3 style={{ marginTop: 0 }}>Materiales resistentes</h3>
+            <p style={{ margin: 0, color: 'var(--cb-muted)', lineHeight: 1.6 }}>
+              Cerdas, bases, cabos y ensambles pensados para uso intensivo, tanto en el hogar
+              como en comercios e instituciones.
+            </p>
+          </div>
+          <div className="cb-card">
+            <h3 style={{ marginTop: 0 }}>Líneas de productos</h3>
+            <p style={{ margin: 0, color: 'var(--cb-muted)', lineHeight: 1.6 }}>
+              Escobas de interior y barrendero, lampazos de algodón y microfibra, cepillos de
+              mano, lavaplatos y repuestos.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. CONTACTO DIRECTO */}
+      <section id="contacto" className="cb-container" style={{ paddingTop: '1.5rem', paddingBottom: '3.5rem' }}>
+        <h2 style={{ fontSize: '1.75rem', margin: '0 0 0.35rem' }}>Contacto</h2>
+        <p style={{ margin: '0 0 1.5rem', color: 'var(--cb-muted)' }}>
+          Escribinos y te respondemos a la brevedad.
+        </p>
+
+        <form
+          onSubmit={handleWhatsAppContact}
+          className="cb-card"
+          style={{ maxWidth: '580px', display: 'flex', flexDirection: 'column', gap: '0.9rem' }}
+        >
+          <input
+            type="text"
+            placeholder="Tu nombre"
+            value={contact.nombre}
+            onChange={e => setContact(c => ({ ...c, nombre: e.target.value }))}
+            required
+            style={{
+              padding: '0.75rem 1rem',
+              borderRadius: '10px',
+              border: '1px solid var(--cb-border)',
+            }}
+          />
+          <input
+            type="email"
+            placeholder="Tu correo (opcional)"
+            value={contact.correo}
+            onChange={e => setContact(c => ({ ...c, correo: e.target.value }))}
+            style={{
+              padding: '0.75rem 1rem',
+              borderRadius: '10px',
+              border: '1px solid var(--cb-border)',
+            }}
+          />
+          <textarea
+            rows={4}
+            placeholder="¿Qué necesitás? Contanos cantidades y productos."
+            value={contact.mensaje}
+            onChange={e => setContact(c => ({ ...c, mensaje: e.target.value }))}
+            required
+            style={{
+              padding: '0.75rem 1rem',
+              borderRadius: '10px',
+              border: '1px solid var(--cb-border)',
+              fontFamily: 'inherit',
+            }}
+          />
+          <button type="submit" className="cb-btn cb-btn-accent" style={{ padding: '0.8rem' }}>
+            Enviar por WhatsApp
+          </button>
+        </form>
+      </section>
     </div>
   );
 }

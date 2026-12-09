@@ -8,6 +8,7 @@ import Users from './pages/Users';
 import User from './pages/User';
 import Productos from './pages/Productos';
 import ProductoForm from './pages/ProductoForm';
+import Pedidos from './pages/Pedidos';
 
 const routes = [
   {
@@ -21,6 +22,10 @@ const routes = [
       {
         path: '/',
         element: <Home />,
+      },
+      {
+        path: '/pedidos',
+        element: <Pedidos />,
       },
       {
         path: '/productos',

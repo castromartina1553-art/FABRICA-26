@@ -1,11 +1,14 @@
+import { Link } from 'react-router-dom';
 import MenuItem from './MenuItem';
 import useGlobal from '../services/useGlobal';
 import logoCb from '../logo-cb.jpeg';
 
-export default function Menu({ visible = true }) {
+export default function Menu({ visible = true, cartCount = 0, onOpenCart }) {
   const { role, username } = useGlobal();
+
   const isAdmin = role === 'admin';
-  const isOp = role === 'operador';
+  const isOperador = role === 'operador';
+  const canManageFactory = isAdmin || isOperador;
 
   function logout() {
     localStorage.removeItem('session');
@@ -17,29 +20,49 @@ export default function Menu({ visible = true }) {
       className="cb-navbar"
       style={{ display: visible ? 'flex' : 'none' }}
     >
-      <div className="cb-brand">
-        <img src={logoCb} alt="Castro Barro" />
+      <Link to="/" className="cb-brand">
+        <div className="cb-brand-logo-box">
+          <img src={logoCb} alt="Castro Barro" />
+        </div>
         <div className="cb-brand-text">
           <strong>CASTRO BARRO</strong>
-          <span>Fábrica & Ventas</span>
+          <span>Fábrica de Cepillos, Lampazos y Escobas</span>
         </div>
-      </div>
+      </Link>
 
       <div className="cb-menu-links">
-        <MenuItem to="/">Inicio / Catálogo</MenuItem>
-        {isOp && <MenuItem to="/productos">Fábrica y Stock</MenuItem>}
+        <MenuItem
+        to="/#catalogo"
+        onClick={() => {
+          const el = document.getElementById('catalogo');
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth' });
+          }
+          }}
+        >
+          Catálogo
+        </MenuItem>
+        <MenuItem to="/about">Nosotros</MenuItem>
+        {username && <MenuItem to="/pedidos">{canManageFactory ? 'Pedidos Fábrica' : 'Mis Pedidos'}</MenuItem>}
+        {canManageFactory && <MenuItem to="/productos">Fábrica y Stock</MenuItem>}
         {isAdmin && <MenuItem to="/users">Usuarios</MenuItem>}
-        <MenuItem to="/about">Acerca de</MenuItem>
       </div>
 
       <div className="cb-menu-user">
+        <button type="button" className="cb-cart-trigger" onClick={onOpenCart}>
+          <span>🛒 Carrito</span>
+          <span className="cb-cart-count">{cartCount}</span>
+        </button>
+
         {username ? (
           <>
-            <span className="cb-user-badge">Hola, {username}</span>
+            <span className="cb-user-badge">
+              {username} · {role}
+            </span>
             <MenuItem onClick={logout}>Salir</MenuItem>
           </>
         ) : (
-          <MenuItem to="/login">Login</MenuItem>
+          <MenuItem to="/login">Ingresar</MenuItem>
         )}
       </div>
     </nav>
