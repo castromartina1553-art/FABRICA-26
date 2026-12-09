@@ -297,14 +297,15 @@ export default function Home() {
                     <div
                       style={{
                         width: '100%',
-                        height: '175px',
+                        height: '185px',
                         borderRadius: '12px',
-                        backgroundColor: '#f8fafc',
+                        backgroundColor: '#ffffff',
                         border: '1px solid var(--cb-border)',
                         overflow: 'hidden',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
+                        padding: '0.75rem',
                         marginBottom: '0.9rem',
                       }}
                     >
@@ -313,14 +314,14 @@ export default function Home() {
                         alt={prod.produname}
                         onError={e => { e.currentTarget.src = logoCb; }}
                         style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: prod.imagen ? 'cover' : 'contain',
-                          padding: prod.imagen ? 0 : '1.5rem',
+                          maxWidth: '100%',
+                          maxHeight: '100%',
+                          width: 'auto',
+                          height: 'auto',
+                          objectFit: 'contain',
                         }}
                       />
                     </div>
-
                     {/* Badge de stock */}
                     <div style={{ marginBottom: '0.55rem' }}>
                       {sinStock ? (
