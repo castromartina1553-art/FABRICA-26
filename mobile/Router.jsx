@@ -18,6 +18,7 @@ export default function Router() {
 
   return (
     <Drawer.Navigator
+      key={username ? 'logged-in' : 'logged-out'}
       screenOptions={{
         headerStyle: { backgroundColor: '#FFFFFF' },
         headerTintColor: '#111827',
@@ -31,14 +32,6 @@ export default function Router() {
             component={Login}
             options={{ title: 'Ingresar / Registrarse' }}
           />
-          <Drawer.Navigator
-            key={username ? 'logged-in' : 'logged-out'}
-            screenOptions={{
-              headerStyle: { backgroundColor: '#FFFFFF' },
-              headerTintColor: '#111827',
-              drawerActiveTintColor: '#0284C7',
-            }}
-          ></Drawer.Navigator>
           <Drawer.Screen name="About" component={About} options={{ title: 'Nosotros' }} />
         </>
       ) : (
