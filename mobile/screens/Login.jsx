@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import Screen from '../components/Screen';
 import TextField from '../components/TextField';
 import Button from '../components/Button';
@@ -15,7 +16,8 @@ import useApi from '../services/useApi';
 import useGlobal from '../services/useGlobal';
 import Toast from 'react-native-toast-message';
 
-export default function Login({navigation}) {
+export default function Login() {
+  const navigation = useNavigation();
   const { login } = useLogin();
   const { postJson, setAuthorization, urlBase } = useApi();
   const { username, role, setUsername, setRole } = useGlobal();
@@ -38,7 +40,7 @@ export default function Login({navigation}) {
     setLoading(true);
     try {
       if (isRegister) {
-        await postJson('/register', {
+        await postJson('/users', {
           username: data.username.trim(),
           password: data.password,
           displayName: data.displayName.trim() || data.username.trim(),
@@ -60,10 +62,12 @@ export default function Login({navigation}) {
         text1: isRegister ? '¡Cuenta creada y sesión iniciada!' : `¡Bienvenido, ${res.username}!`,
       });
 
-      // Redirige directo al Catálogo (con pequeño delay para que Router monte las pantallas)
       setTimeout(() => {
-        navigation.navigate('Catalogo');
-      }, 50);
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'Catalogo' }],
+        });
+      }, 80);
     } catch (error) {
       Toast.show({
         type: 'error',

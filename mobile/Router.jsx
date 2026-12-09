@@ -19,6 +19,7 @@ export default function Router() {
   return (
     <Drawer.Navigator
       key={username ? 'logged-in' : 'logged-out'}
+      initialRouteName={username ? 'Catalogo' : 'Login'}
       screenOptions={{
         headerStyle: { backgroundColor: '#FFFFFF' },
         headerTintColor: '#111827',
@@ -55,7 +56,7 @@ export default function Router() {
           )}
           <Drawer.Screen name="About" component={About} options={{ title: 'Nosotros' }} />
           <Drawer.Screen
-            name="Login"
+            name="Cuenta"
             component={Login}
             options={{ title: `Cuenta (${username})` }}
           />
